@@ -57,7 +57,7 @@
   .scroll { overflow-x: auto; padding-bottom: 1rem; }
   .bracket { display: flex; gap: 2rem; min-width: 900px; align-items: stretch; }
   .round { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 180px; }
-  .round h3 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
+  .round h4 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
   .match { background: var(--panel); border: 1px solid var(--line); }
   .team { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
     padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--line); min-height: 2.8rem; }
@@ -91,10 +91,22 @@
   .bracket.list { flex-direction: column; min-width: 0; gap: 1.5rem; }
   .bracket.list .round { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 0.75rem; min-width: 0; }
-  .bracket.list .round h3 { grid-column: 1 / -1; text-align: left; font-size: 1.2rem; color: var(--text); }
+  .bracket.list .round h4 { grid-column: 1 / -1; text-align: left; font-size: 1.2rem; color: var(--text); }
   .site-footer { padding: 1.5rem 1rem 2rem; text-align: center; border-top: 1px solid var(--line); }
   .site-footer p { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--muted); }
   @media (max-width: 520px) { header img.hlogo { width: 52px; height: 52px; } header { gap: 0.6rem; } }
+  /* ---- Double elimination + game details ---- */
+  .subhead { font-size: 1.5rem; margin: 2rem 0 0.8rem; }
+  .bracket { min-width: 0; }
+  .round { min-width: 230px; }
+  .when { margin: 0; padding: 0.3rem 0.8rem; font-size: 0.9rem; color: var(--muted); border-top: 1px solid var(--line); }
+  .mdet summary { cursor: pointer; padding: 0.4rem 0.8rem; min-height: 44px; display: flex; align-items: center;
+    color: var(--muted); border-top: 1px solid var(--line); }
+  .mdet summary:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+  .dbody { padding: 0.6rem 0.8rem 0.9rem; display: grid; gap: 0.7rem; font-size: 0.95rem; border-top: 1px solid var(--line); }
+  .dlabel { display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .dbody input { width: 100%; font-size: 1rem; margin-top: 0.25rem; }
+  .cap { display: block; margin-top: 0.3rem; }
 </style>
 </head>
 <body>
@@ -124,6 +136,7 @@
 <main>
   <section aria-labelledby="rank-h">
     <h2 id="rank-h">Standings</h2>
+    <p class="note">Each game a company wins earns 1 point for its group.</p>
     <div class="standings" id="standings"></div>
   </section>
 
@@ -136,7 +149,7 @@
       </div>
     </div>
     <p class="note" id="bracketNote">The team with the higher score advances.</p>
-    <div class="scroll"><div class="bracket" id="bracket"></div></div>
+    <div id="brackets"></div>
   </section>
 </main>
 
@@ -145,13 +158,9 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
   // ---- EDIT HERE ----
-  // From Supabase: Project Settings > API. The anon (publishable) key is safe to put here.
-  const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
-  const SUPABASE_KEY = "PASTE_YOUR_ANON_KEY";
-  // The email of the admin user you made in Supabase. Its password is your PIN (6+ characters).
-  const ADMIN_EMAIL = "PASTE_ADMIN_EMAIL";
 
   const GROUPS = [
     { name: "Task Force", units: ["HHB"] },
@@ -159,20 +168,37 @@
     { name: "1-10",       units: ["Company 1", "Company 2", "Company 3"] }
   ];
 
-  // A slot is a team name or { from: "matchId" } (winner of that match).
-  const ROUNDS = [
-    { title: "Play-in", matches: [
-      { id: "P1", a: "HHB", b: "Company 3" } ] },
-    { title: "Quarterfinals", matches: [
-      { id: "Q1", a: "ERSE",      b: { from: "P1" } },
-      { id: "Q2", a: "Company 1", b: "SIGCO" },
-      { id: "Q3", a: "IDCO",      b: "Company 2" },
-      { id: "Q4", a: "SPACE",     b: "MICO" } ] },
-    { title: "Semifinals", matches: [
-      { id: "S1", a: { from: "Q1" }, b: { from: "Q2" } },
-      { id: "S2", a: { from: "Q3" }, b: { from: "Q4" } } ] },
-    { title: "Final", matches: [
-      { id: "F1", a: { from: "S1" }, b: { from: "S2" } } ] }
+  const SPORT = "Add the sport here";   // same sport for every game
+  const WHY = "To have fun";
+
+  // A slot is a team name, { from: "id" } (winner of that game) or { loser: "id" } (loser of that game).
+  const SECTIONS = [
+    { title: "Winners bracket", rounds: [
+      { title: "Play-in", matches: [ { id: "P1", a: "HHB", b: "Company 3" } ] },
+      { title: "Quarterfinals", matches: [
+        { id: "Q1", a: "ERSE",      b: { from: "P1" } },
+        { id: "Q2", a: "Company 1", b: "SIGCO" },
+        { id: "Q3", a: "IDCO",      b: "Company 2" },
+        { id: "Q4", a: "SPACE",     b: "MICO" } ] },
+      { title: "Semifinals", matches: [
+        { id: "S1", a: { from: "Q1" }, b: { from: "Q2" } },
+        { id: "S2", a: { from: "Q3" }, b: { from: "Q4" } } ] },
+      { title: "Winners final", matches: [ { id: "W1", a: { from: "S1" }, b: { from: "S2" } } ] }
+    ] },
+    { title: "Losers bracket", rounds: [
+      { title: "Round 1", matches: [
+        { id: "L1", a: { loser: "P1" }, b: { loser: "Q4" } },
+        { id: "L2", a: { loser: "Q1" }, b: { loser: "Q2" } } ] },
+      { title: "Round 2", matches: [
+        { id: "L3", a: { from: "L1" }, b: { loser: "Q3" } },
+        { id: "L4", a: { from: "L2" }, b: { loser: "S2" } } ] },
+      { title: "Round 3", matches: [ { id: "L5", a: { from: "L3" }, b: { loser: "S1" } } ] },
+      { title: "Round 4", matches: [ { id: "L6", a: { from: "L4" }, b: { from: "L5" } } ] },
+      { title: "Losers final", matches: [ { id: "L7", a: { from: "L6" }, b: { loser: "W1" } } ] }
+    ] },
+    { title: "Grand Final", rounds: [
+      { title: "Final", matches: [ { id: "G1", a: { from: "W1" }, b: { from: "L7" } } ] }
+    ] }
   ];
   // -------------------
 
@@ -187,21 +213,20 @@
   }
 
   let admin = false;
-  let data = { points: {}, games: {} };
+  let data = { games: {}, captains: {} };
   let db = null;
   try { if (!SUPABASE_URL.startsWith("PASTE")) db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) {}
 
   function normalize(d) {
-    const out = { points: {}, games: {} };
-    GROUPS.forEach(g => {
-      const v = Number(d && d.points && d.points[g.name]);
-      out.points[g.name] = isNaN(v) ? 0 : v;
-    });
+    const out = { games: {}, captains: {} };
     const gm = (d && d.games) || {};
     Object.keys(gm).forEach(id => {
-      const a = gm[id] && gm[id].a, b = gm[id] && gm[id].b;
-      out.games[id] = { a: isNum(a) ? a : null, b: isNum(b) ? b : null };
+      const g = gm[id] || {};
+      out.games[id] = { a: isNum(g.a) ? g.a : null, b: isNum(g.b) ? g.b : null,
+        when: String(g.when || "").slice(0, 60), where: String(g.where || "").slice(0, 60) };
     });
+    const cp = (d && d.captains) || {};
+    Object.keys(cp).forEach(t => { out.captains[t] = String(cp[t] || "").slice(0, 60); });
     return out;
   }
 
@@ -244,24 +269,31 @@
     }, 30000);
   }
 
-  // Work out each match's teams and winner from the scores
+  // Work out every game's teams, winner and loser, and each group's points (1 per win)
+  const ALL = SECTIONS.flatMap(sec => sec.rounds.flatMap(r => r.matches));
   function resolve() {
-    const w = {}, info = {};
-    ROUNDS.forEach(r => r.matches.forEach(m => {
-      const slot = s => typeof s === "string" ? s : (w[s.from] || null);
+    const w = {}, l = {}, info = {}, pts = {};
+    GROUPS.forEach(g => { pts[g.name] = 0; });
+    ALL.forEach(m => {
+      const slot = x => typeof x === "string" ? x : (x.from ? w[x.from] : l[x.loser]) || null;
       const a = slot(m.a), b = slot(m.b);
       const g = data.games[m.id] || {};
       const both = a && b && isNum(g.a) && isNum(g.b);
       info[m.id] = { a, b, tie: both && g.a === g.b };
-      if (both && g.a !== g.b) w[m.id] = g.a > g.b ? a : b;
-    }));
-    return { w, info };
+      if (both && g.a !== g.b) {
+        w[m.id] = g.a > g.b ? a : b;
+        l[m.id] = g.a > g.b ? b : a;
+        const grp = GROUPS.find(x => x.units.includes(w[m.id]));
+        if (grp) pts[grp.name]++;
+      }
+    });
+    return { w, l, info, pts };
   }
 
-  function renderStandings() {
+  function renderStandings(R) {
     const box = $("standings");
     box.innerHTML = "";
-    GROUPS.map(g => ({ g, pts: data.points[g.name] }))
+    GROUPS.map(g => ({ g, pts: R.pts[g.name] }))
       .sort((x, y) => y.pts - x.pts)
       .forEach((item, i) => {
         const row = el("div", "rank-row");
@@ -270,69 +302,116 @@
         mid.appendChild(el("div", "rank-name", item.g.name));
         mid.appendChild(el("div", "units", item.g.units.join(", ")));
         row.appendChild(mid);
-        const pts = el("div", "rank-pts");
-        if (admin) {
-          const inp = el("input");
-          inp.type = "number"; inp.min = "0"; inp.step = "1"; inp.value = item.pts;
-          inp.setAttribute("aria-label", item.g.name + " points");
-          inp.addEventListener("change", () => {
-            data.points[item.g.name] = Math.max(0, Math.floor(Number(inp.value) || 0));
-            saveDraft(); render();
-          });
-          pts.appendChild(inp);
-        } else {
-          pts.appendChild(document.createTextNode(String(item.pts)));
-        }
+        const pts = el("div", "rank-pts", String(item.pts));
         pts.appendChild(el("small", "", "pts"));
         row.appendChild(pts);
         box.appendChild(row);
       });
   }
 
-  function renderBracket() {
-    const { w, info } = resolve();
-    const box = $("bracket");
-    box.innerHTML = "";
-    ROUNDS.forEach(r => {
-      const col = el("div", "round");
-      col.appendChild(el("h3", "", r.title));
-      r.matches.forEach(m => {
-        const mi = info[m.id], g = data.games[m.id] || {};
-        const card = el("div", "match");
-        ["a", "b"].forEach(side => {
-          const team = mi[side];
-          const row = el("div", "team");
-          if (!team) row.classList.add("tbd");
-          if (team && w[m.id]) row.classList.add(w[m.id] === team ? "winner" : "loser");
-          row.appendChild(el("span", "tname", team || "To be decided"));
-          if (admin) {
-            const inp = el("input");
-            inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 3;
-            inp.value = isNum(g[side]) ? g[side] : "";
-            inp.disabled = !(mi.a && mi.b);
-            inp.dataset.k = m.id + side;
-            inp.setAttribute("aria-label", (team || "Team") + " score");
-            inp.addEventListener("input", () => {
-              const clean = inp.value.replace(/\D/g, "");
-              const game = data.games[m.id] || (data.games[m.id] = { a: null, b: null });
-              game[side] = clean === "" ? null : Number(clean);
-              saveDraft(); render();
-            });
-            row.appendChild(inp);
-          } else if (isNum(g[side]) && team) {
-            row.appendChild(el("span", "score", String(g[side])));
-          }
-          card.appendChild(row);
-        });
-        if (admin && mi.tie) card.appendChild(el("p", "tie", "Scores are tied. Change one so a team can advance."));
-        col.appendChild(card);
-      });
-      box.appendChild(col);
+  const openSet = new Set();   // which game-detail panels are open
+  const gameOf = id => data.games[id] || (data.games[id] = { a: null, b: null, when: "", where: "" });
+  function textBox(value, label, placeholder, onInput) {
+    const inp = el("input");
+    inp.type = "text"; inp.maxLength = 60; inp.value = value || ""; inp.placeholder = placeholder;
+    inp.setAttribute("aria-label", label);
+    inp.addEventListener("input", () => onInput(inp.value));
+    return inp;
+  }
+  function field(label, node) {
+    const r = el("div", "drow");
+    r.appendChild(el("span", "dlabel", label));
+    r.appendChild(node);
+    return r;
+  }
+  const txt = t => el("div", "", t);
+
+  function details(m, mi, g) {
+    const d = el("details", "mdet");
+    d.open = openSet.has(m.id);
+    d.addEventListener("toggle", () => { if (d.open) openSet.add(m.id); else openSet.delete(m.id); });
+    d.appendChild(el("summary", "", "Game details"));
+    const body = el("div", "dbody");
+    const who = el("div");
+    [mi.a, mi.b].forEach(t => {
+      if (!t) { who.appendChild(txt("To be decided")); return; }
+      if (admin) {
+        const lab = el("label", "cap");
+        lab.appendChild(el("span", "", t + " captain"));
+        lab.appendChild(textBox(data.captains[t], t + " captain", "Name and contact", v => { data.captains[t] = v; saveDraft(); }));
+        who.appendChild(lab);
+      } else {
+        who.appendChild(txt(t + ": " + (data.captains[t] || "Captain to be announced")));
+      }
     });
-    const champ = el("div", "round");
-    champ.appendChild(el("h3", "", "Champion"));
-    champ.appendChild(el("div", "champ", w.F1 || "To be decided"));
-    box.appendChild(champ);
+    body.appendChild(field("Who", who));
+    body.appendChild(field("What", txt(SPORT)));
+    body.appendChild(field("When", admin
+      ? textBox(g.when, "Game time", "Date and time", v => { gameOf(m.id).when = v; saveDraft(); })
+      : txt(g.when || "To be announced")));
+    body.appendChild(field("Where", admin
+      ? textBox(g.where, "Game location", "Field or building", v => { gameOf(m.id).where = v; saveDraft(); })
+      : txt(g.where || "To be announced")));
+    body.appendChild(field("Why", txt(WHY)));
+    d.appendChild(body);
+    return d;
+  }
+
+  function matchCard(m, R) {
+    const mi = R.info[m.id], g = data.games[m.id] || {};
+    const card = el("div", "match");
+    ["a", "b"].forEach(side => {
+      const team = mi[side];
+      const row = el("div", "team");
+      if (!team) row.classList.add("tbd");
+      if (team && R.w[m.id]) row.classList.add(R.w[m.id] === team ? "winner" : "loser");
+      row.appendChild(el("span", "tname", team || "To be decided"));
+      if (admin) {
+        const inp = el("input");
+        inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 3;
+        inp.value = isNum(g[side]) ? g[side] : "";
+        inp.disabled = !(mi.a && mi.b);
+        inp.dataset.k = m.id + side;
+        inp.setAttribute("aria-label", (team || "Team") + " score");
+        inp.addEventListener("input", () => {
+          const clean = inp.value.replace(/\D/g, "");
+          gameOf(m.id)[side] = clean === "" ? null : Number(clean);
+          saveDraft(); render();
+        });
+        row.appendChild(inp);
+      } else if (isNum(g[side]) && team) {
+        row.appendChild(el("span", "score", String(g[side])));
+      }
+      card.appendChild(row);
+    });
+    if (admin && mi.tie) card.appendChild(el("p", "tie", "Scores are tied. Change one so a team can advance."));
+    if (g.when) card.appendChild(el("p", "when", "Time: " + g.when));
+    card.appendChild(details(m, mi, g));
+    return card;
+  }
+
+  function renderBracket(R) {
+    const box = $("brackets");
+    box.innerHTML = "";
+    SECTIONS.forEach(sec => {
+      box.appendChild(el("h3", "subhead", sec.title));
+      const scroll = el("div", "scroll");
+      const br = el("div", "bracket" + (view === "list" ? " list" : ""));
+      sec.rounds.forEach(r => {
+        const col = el("div", "round");
+        col.appendChild(el("h4", "", r.title));
+        r.matches.forEach(m => col.appendChild(matchCard(m, R)));
+        br.appendChild(col);
+      });
+      if (sec.title === "Grand Final") {
+        const c = el("div", "round");
+        c.appendChild(el("h4", "", "Champion"));
+        c.appendChild(el("div", "champ", R.w.G1 || "To be decided"));
+        br.appendChild(c);
+      }
+      scroll.appendChild(br);
+      box.appendChild(scroll);
+    });
   }
 
   function render() {
@@ -344,8 +423,9 @@
       ? "Type each team's score. The team with the higher score advances automatically."
       : "The team with the higher score advances.";
     applyView();
-    renderStandings();
-    renderBracket();
+    const R = resolve();
+    renderStandings(R);
+    renderBracket(R);
     if (k) {
       const n = document.querySelector('[data-k="' + k + '"]');
       if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
@@ -356,11 +436,10 @@
   let view = window.innerWidth < 700 ? "list" : "bracket";
   try { view = localStorage.getItem("7id-view") || view; } catch (e) {}
   function applyView() {
-    $("bracket").classList.toggle("list", view === "list");
     $("viewBracket").setAttribute("aria-pressed", String(view === "bracket"));
     $("viewList").setAttribute("aria-pressed", String(view === "list"));
   }
-  function setView(v) { view = v; try { localStorage.setItem("7id-view", v); } catch (e) {} applyView(); }
+  function setView(v) { view = v; try { localStorage.setItem("7id-view", v); } catch (e) {} render(); }
   $("viewBracket").addEventListener("click", () => setView("bracket"));
   $("viewList").addEventListener("click", () => setView("list"));
 
