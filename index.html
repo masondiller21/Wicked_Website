@@ -76,34 +76,24 @@
     .rank-name { font-size: 1.3rem; }
   }
 
-  /* ---- Matching red theme, mobile-first touches ---- */
-  :root { --bg: #8c1217; --panel: rgba(0,0,0,0.30); --line: rgba(255,255,255,0.22);
-    --text: #ffffff; --muted: rgba(255,255,255,0.80); --red: #ea1e27; --win: #1f6b3a; }
-  body { background: linear-gradient(#8c1217, #620c10) fixed; background-color: #8c1217; min-height: 100vh; }
-  .adminbar { background: #46090b; border-bottom: 1px solid var(--line); }
-  #loginMsg { color: #ffd6d6; }
-  button { min-height: 44px; border-color: rgba(255,255,255,0.4); }
-  button:hover { border-color: #fff; }
-  button.primary { background: #fff; color: #620c10; border-color: #fff; font-weight: 600; }
-  input { min-height: 44px; }
+  /* ---- Dark page, red header, mobile touches ---- */
+  button, input { min-height: 44px; }
   header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem;
-    padding: 0.8rem 1rem; background: #620c10; border-bottom: 4px solid rgba(255,255,255,0.25); text-align: initial; }
+    padding: 0.8rem 1rem; background: #b5121b; border-bottom: 4px solid #7e0c13; text-align: initial; }
   header img.hlogo { width: 84px; height: 84px; max-width: none; margin: 0; display: block; }
   header h1 { margin: 0; text-align: center; font-size: clamp(1.05rem, 3.8vw, 2rem); font-weight: 700;
     letter-spacing: 0.03em; line-height: 1.2; color: #fff; }
-  .rank-row { border-left-color: #fff; }
-  .champ { border-color: rgba(255,255,255,0.6); }
   .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
   .sec-head h2 { margin: 0; }
-  .seg { display: inline-flex; border: 1px solid rgba(255,255,255,0.4); }
+  .seg { display: inline-flex; border: 1px solid var(--line); }
   .seg button { border: 0; border-radius: 0; padding: 0.4rem 1rem; }
-  .seg button[aria-pressed="true"] { background: #fff; color: #620c10; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: #fff; color: #15171a; font-weight: 600; }
   .bracket.list { flex-direction: column; min-width: 0; gap: 1.5rem; }
   .bracket.list .round { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 0.75rem; min-width: 0; }
-  .bracket.list .round h3 { grid-column: 1 / -1; text-align: left; font-size: 1.2rem; color: #fff; }
-  .site-footer { padding: 1.5rem 1rem 2rem; text-align: center; border-top: 1px solid rgba(255,255,255,0.15); }
-  .site-footer p { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: rgba(255,255,255,0.72); }
+  .bracket.list .round h3 { grid-column: 1 / -1; text-align: left; font-size: 1.2rem; color: var(--text); }
+  .site-footer { padding: 1.5rem 1rem 2rem; text-align: center; border-top: 1px solid var(--line); }
+  .site-footer p { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--muted); }
   @media (max-width: 520px) { header img.hlogo { width: 52px; height: 52px; } header { gap: 0.6rem; } }
 </style>
 </head>
@@ -113,8 +103,7 @@
   <div class="row" id="loggedOut">
     <button type="button" id="openLogin">Login</button>
     <form id="loginForm" class="row" hidden style="margin:0">
-      <input type="email" id="email" placeholder="Email" autocomplete="username" aria-label="Admin email">
-      <input type="password" id="pin" placeholder="Password" autocomplete="current-password" aria-label="Admin password">
+      <input type="password" id="pin" placeholder="PIN" autocomplete="current-password" aria-label="Admin PIN">
       <button type="submit" class="primary">Log in</button>
       <span id="loginMsg" role="alert"></span>
     </form>
@@ -161,6 +150,8 @@
   // From Supabase: Project Settings > API. The anon (publishable) key is safe to put here.
   const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
   const SUPABASE_KEY = "PASTE_YOUR_ANON_KEY";
+  // The email of the admin user you made in Supabase. Its password is your PIN (6+ characters).
+  const ADMIN_EMAIL = "PASTE_ADMIN_EMAIL";
 
   const GROUPS = [
     { name: "Task Force", units: ["HHB"] },
@@ -376,16 +367,16 @@
   // Login / logout
   $("openLogin").addEventListener("click", () => {
     $("loginForm").hidden = !$("loginForm").hidden;
-    if (!$("loginForm").hidden) $("email").focus();
+    if (!$("loginForm").hidden) $("pin").focus();
   });
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault();
-    if (!db) { $("loginMsg").textContent = "Admin login is not set up yet."; return; }
+    if (!db || ADMIN_EMAIL.startsWith("PASTE")) { $("loginMsg").textContent = "Admin login is not set up yet."; return; }
     $("loginMsg").textContent = "Logging in...";
-    const res = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pin").value });
-    if (res.error) { $("loginMsg").textContent = "Wrong email or password."; return; }
+    const res = await db.auth.signInWithPassword({ email: ADMIN_EMAIL, password: $("pin").value });
+    if (res.error) { $("loginMsg").textContent = "Wrong PIN. Try again."; return; }
     admin = true;
-    $("email").value = ""; $("pin").value = ""; $("loginMsg").textContent = ""; $("loginForm").hidden = true;
+    $("pin").value = ""; $("loginMsg").textContent = ""; $("loginForm").hidden = true;
     $("saveStatus").textContent = "";
     data = await fetchScores();
     render();
