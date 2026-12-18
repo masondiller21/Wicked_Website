@@ -1,9 +1,225 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Wicked Website</title>
-  </head>
-  <body>
-    <h1>Hello World</h1>
-  </body>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7ID Company Sports Competition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #15171a;
+    --panel: #1e2125;
+    --line: #34383e;
+    --text: #eceae4;
+    --muted: #9a9ea5;
+    --red: #d0112b;
+    --red-dark: #8f0b1e;
+    --win: #2f6b3f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3, .logo-text { font-family: Oswald, "Arial Narrow", Impact, sans-serif; }
+
+  /* Header with logo */
+  header {
+    background: var(--red);
+    text-align: center;
+    padding: 2.2rem 1rem 1.8rem;
+    border-bottom: 6px solid var(--red-dark);
+  }
+  header img { max-width: min(320px, 70%); height: auto; display: block; margin: 0 auto; }
+  .logo-text {
+    font-size: clamp(4.5rem, 16vw, 8rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #fff;
+  }
+  header h1 { margin: 0.6rem 0 0; font-size: 1.4rem; font-weight: 500; letter-spacing: 0.06em; color: #fff; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  section { margin-bottom: 3rem; }
+  h2 { font-size: 1.9rem; margin: 0 0 1rem; font-weight: 700; }
+  .note { color: var(--muted); margin: -0.5rem 0 1.2rem; }
+
+  /* Standings */
+  .standings { display: grid; gap: 0.75rem; }
+  .rank-row {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 6px solid var(--red);
+    padding: 0.9rem 1.2rem;
+  }
+  .rank-pos { font-family: Oswald, sans-serif; font-size: 2rem; color: var(--muted); }
+  .rank-name { font-family: Oswald, sans-serif; font-size: 1.6rem; font-weight: 700; }
+  .rank-pts { font-family: Oswald, sans-serif; font-size: 2.2rem; font-weight: 700; text-align: right; }
+  .rank-pts small { font-family: "Source Sans 3", sans-serif; font-size: 0.9rem; font-weight: 400; color: var(--muted); margin-left: 0.3rem; }
+  .units { color: var(--muted); font-size: 0.95rem; }
+
+  /* Bracket */
+  .scroll { overflow-x: auto; padding-bottom: 1rem; }
+  .bracket { display: flex; gap: 2rem; min-width: 880px; align-items: stretch; }
+  .round { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; min-width: 170px; }
+  .round h3 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
+  .match { background: var(--panel); border: 1px solid var(--line); }
+  .team {
+    display: block; width: 100%;
+    background: none; border: 0; border-bottom: 1px solid var(--line);
+    color: var(--text); font: inherit; text-align: left;
+    padding: 0.6rem 0.8rem; cursor: pointer;
+    min-height: 2.6rem;
+  }
+  .team:last-child { border-bottom: 0; }
+  .team:hover:not(:disabled) { background: #2a2e33; }
+  .team:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+  .team:disabled { cursor: default; color: var(--muted); font-style: italic; }
+  .team.winner { background: var(--win); color: #fff; font-weight: 600; }
+  .team.loser { color: var(--muted); text-decoration: line-through; }
+  .champ {
+    background: var(--panel); border: 2px solid var(--red);
+    text-align: center; padding: 0.8rem; font-family: Oswald, sans-serif; font-size: 1.3rem;
+  }
+  button.reset {
+    margin-top: 1rem; background: transparent; color: var(--text);
+    border: 1px solid var(--line); padding: 0.5rem 1rem; font: inherit; cursor: pointer;
+  }
+  button.reset:hover { border-color: var(--red); }
+  button.reset:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+  @media (max-width: 520px) {
+    .rank-row { grid-template-columns: 2rem 1fr auto; padding: 0.8rem; gap: 0.6rem; }
+    .rank-name { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <!-- Put your logo file in the repo as logo.png. Until then, a text logo shows. -->
+  <img src="logo.png" alt="7th Infantry Division logo" id="logo">
+  <div class="logo-text" id="logoText" hidden>7ID</div>
+  <h1>Company Sports Competition</h1>
+</header>
+
+<main>
+  <section aria-labelledby="rank-h">
+    <h2 id="rank-h">Standings</h2>
+    <div class="standings" id="standings"></div>
+  </section>
+
+  <section aria-labelledby="bracket-h">
+    <h2 id="bracket-h">Company bracket</h2>
+    <p class="note">Click a team to advance it. Click the other team to change the result.</p>
+    <div class="scroll"><div class="bracket" id="bracket"></div></div>
+    <button class="reset" id="reset" type="button">Reset bracket</button>
+  </section>
+</main>
+
+<script>
+  // ---- EDIT HERE: points and companies ----
+  const GROUPS = [
+    { name: "Task Force", points: 0, units: ["HHB"] },
+    { name: "MDEB",       points: 0, units: ["ERSE", "IDCO", "SPACE", "MICO", "SIGCO"] },
+    { name: "1-10",       points: 0, units: ["Company 1", "Company 2", "Company 3"] }
+  ];
+
+  // 9 teams: one play-in game, then an 8-team bracket.
+  // A slot is either a team name or { from: "matchId" } (winner of that match).
+  const ROUNDS = [
+    { title: "Play-in", matches: [
+      { id: "P1", a: "HHB", b: "Company 3" } ] },
+    { title: "Quarterfinals", matches: [
+      { id: "Q1", a: "ERSE",      b: { from: "P1" } },
+      { id: "Q2", a: "Company 1", b: "SIGCO" },
+      { id: "Q3", a: "IDCO",      b: "Company 2" },
+      { id: "Q4", a: "SPACE",     b: "MICO" } ] },
+    { title: "Semifinals", matches: [
+      { id: "S1", a: { from: "Q1" }, b: { from: "Q2" } },
+      { id: "S2", a: { from: "Q3" }, b: { from: "Q4" } } ] },
+    { title: "Final", matches: [
+      { id: "F1", a: { from: "S1" }, b: { from: "S2" } } ] }
+  ];
+  // -----------------------------------------
+
+  // Logo fallback
+  const logo = document.getElementById("logo"), logoText = document.getElementById("logoText");
+  logo.addEventListener("error", () => { logo.hidden = true; logoText.hidden = false; });
+
+  // Standings (ties keep the listed order)
+  const standings = document.getElementById("standings");
+  [...GROUPS].sort((a, b) => b.points - a.points).forEach((g, i) => {
+    const row = document.createElement("div");
+    row.className = "rank-row";
+    row.innerHTML = `<div class="rank-pos">${i + 1}</div>
+      <div><div class="rank-name">${g.name}</div><div class="units">${g.units.join(", ")}</div></div>
+      <div class="rank-pts">${g.points}<small>pts</small></div>`;
+    standings.appendChild(row);
+  });
+
+  // Bracket
+  const winners = {};
+  const allMatches = ROUNDS.flatMap(r => r.matches);
+
+  function slotTeam(slot) { return typeof slot === "string" ? slot : (winners[slot.from] || null); }
+
+  function cleanWinners() {
+    allMatches.forEach(m => {
+      const a = slotTeam(m.a), b = slotTeam(m.b);
+      if (winners[m.id] && winners[m.id] !== a && winners[m.id] !== b) delete winners[m.id];
+    });
+  }
+
+  function render() {
+    for (let i = 0; i < allMatches.length; i++) cleanWinners();
+    const el = document.getElementById("bracket");
+    el.innerHTML = "";
+    ROUNDS.forEach(r => {
+      const col = document.createElement("div");
+      col.className = "round";
+      col.innerHTML = `<h3>${r.title}</h3>`;
+      r.matches.forEach(m => {
+        const box = document.createElement("div");
+        box.className = "match";
+        [m.a, m.b].forEach(slot => {
+          const team = slotTeam(slot);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "team";
+          btn.textContent = team || "To be decided";
+          btn.disabled = !team || !slotTeam(m.a) || !slotTeam(m.b);
+          if (team && winners[m.id]) btn.classList.add(winners[m.id] === team ? "winner" : "loser");
+          btn.addEventListener("click", () => { winners[m.id] = team; render(); });
+          box.appendChild(btn);
+        });
+        col.appendChild(box);
+      });
+      el.appendChild(col);
+    });
+    const champCol = document.createElement("div");
+    champCol.className = "round";
+    champCol.innerHTML = `<h3>Champion</h3><div class="champ">${winners.F1 || "To be decided"}</div>`;
+    el.appendChild(champCol);
+  }
+
+  document.getElementById("reset").addEventListener("click", () => {
+    Object.keys(winners).forEach(k => delete winners[k]);
+    render();
+  });
+  render();
+</script>
+</body>
 </html>
