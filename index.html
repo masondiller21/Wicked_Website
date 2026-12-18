@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>7ID Company Sports Competition</title>
+<title>4th Multi-Domain Task Force SFRG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
@@ -75,36 +75,61 @@
     .rank-row { grid-template-columns: 2rem 1fr auto; padding: 0.8rem; gap: 0.6rem; }
     .rank-name { font-size: 1.3rem; }
   }
+
+  /* ---- Matching red theme, mobile-first touches ---- */
+  :root { --bg: #8c1217; --panel: rgba(0,0,0,0.30); --line: rgba(255,255,255,0.22);
+    --text: #ffffff; --muted: rgba(255,255,255,0.80); --red: #ea1e27; --win: #1f6b3a; }
+  body { background: linear-gradient(#8c1217, #620c10) fixed; background-color: #8c1217; min-height: 100vh; }
+  .adminbar { background: #46090b; border-bottom: 1px solid var(--line); }
+  #loginMsg { color: #ffd6d6; }
+  button { min-height: 44px; border-color: rgba(255,255,255,0.4); }
+  button:hover { border-color: #fff; }
+  button.primary { background: #fff; color: #620c10; border-color: #fff; font-weight: 600; }
+  input { min-height: 44px; }
+  header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem;
+    padding: 0.8rem 1rem; background: #620c10; border-bottom: 4px solid rgba(255,255,255,0.25); text-align: initial; }
+  header img.hlogo { width: 84px; height: 84px; max-width: none; margin: 0; display: block; }
+  header h1 { margin: 0; text-align: center; font-size: clamp(1.05rem, 3.8vw, 2rem); font-weight: 700;
+    letter-spacing: 0.03em; line-height: 1.2; color: #fff; }
+  .rank-row { border-left-color: #fff; }
+  .champ { border-color: rgba(255,255,255,0.6); }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+  .sec-head h2 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid rgba(255,255,255,0.4); }
+  .seg button { border: 0; border-radius: 0; padding: 0.4rem 1rem; }
+  .seg button[aria-pressed="true"] { background: #fff; color: #620c10; font-weight: 600; }
+  .bracket.list { flex-direction: column; min-width: 0; gap: 1.5rem; }
+  .bracket.list .round { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.75rem; min-width: 0; }
+  .bracket.list .round h3 { grid-column: 1 / -1; text-align: left; font-size: 1.2rem; color: #fff; }
+  .site-footer { padding: 1.5rem 1rem 2rem; text-align: center; border-top: 1px solid rgba(255,255,255,0.15); }
+  .site-footer p { margin: 0; font-size: 0.85rem; letter-spacing: 0.04em; color: rgba(255,255,255,0.72); }
+  @media (max-width: 520px) { header img.hlogo { width: 52px; height: 52px; } header { gap: 0.6rem; } }
 </style>
 </head>
 <body>
 
 <div class="adminbar">
   <div class="row" id="loggedOut">
-    <button type="button" id="openLogin">Admin login</button>
+    <button type="button" id="openLogin">Login</button>
     <form id="loginForm" class="row" hidden style="margin:0">
-      <label for="pin" style="position:absolute;left:-9999px">Admin PIN</label>
-      <input type="password" id="pin" placeholder="Admin PIN" autocomplete="off">
+      <input type="email" id="email" placeholder="Email" autocomplete="username" aria-label="Admin email">
+      <input type="password" id="pin" placeholder="Password" autocomplete="current-password" aria-label="Admin password">
       <button type="submit" class="primary">Log in</button>
       <span id="loginMsg" role="alert"></span>
     </form>
   </div>
   <div class="row" id="loggedIn" hidden>
-    <span class="grow">Admin mode: enter scores in the standings and bracket.</span>
-    <button type="button" id="publishBtn" class="primary">Publish scores</button>
-    <button type="button" id="discardBtn">Discard changes</button>
+    <span class="grow">Admin mode: scores save automatically.</span>
+    <span id="saveStatus" role="status"></span>
     <button type="button" id="logoutBtn">Log out</button>
-  </div>
-  <div class="publish" id="publishBox" hidden>
-    <p id="publishMsg"></p>
-    <textarea id="publishText" readonly aria-label="Scores data"></textarea>
   </div>
 </div>
 
 <header>
-  <img src="logo.png" alt="7th Infantry Division logo" id="logo">
-  <div class="logo-text" id="logoText" hidden>7ID</div>
-  <h1>Company Sports Competition</h1>
+  <img src="logo.png" alt="7th Infantry Division logo" class="hlogo">
+  <h1>4th Multi-Domain Task Force SFRG</h1>
+  <img src="logo.png" alt="" class="hlogo">
 </header>
 
 <main>
@@ -114,15 +139,28 @@
   </section>
 
   <section aria-labelledby="bracket-h">
-    <h2 id="bracket-h">Company bracket</h2>
+    <div class="sec-head">
+      <h2 id="bracket-h">Company bracket</h2>
+      <div class="seg" role="group" aria-label="Choose bracket or list view">
+        <button type="button" id="viewBracket" aria-pressed="true">Bracket</button>
+        <button type="button" id="viewList" aria-pressed="false">List</button>
+      </div>
+    </div>
     <p class="note" id="bracketNote">The team with the higher score advances.</p>
     <div class="scroll"><div class="bracket" id="bracket"></div></div>
   </section>
 </main>
 
+<footer class="site-footer">
+  <p>Website designed, built, and provided by Information Defense Company.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
   // ---- EDIT HERE ----
-  const ADMIN_PIN = "7ID2026";   // change this to your own PIN
+  // From Supabase: Project Settings > API. The anon (publishable) key is safe to put here.
+  const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
+  const SUPABASE_KEY = "PASTE_YOUR_ANON_KEY";
 
   const GROUPS = [
     { name: "Task Force", units: ["HHB"] },
@@ -157,11 +195,10 @@
     return n;
   }
 
-  const DRAFT_KEY = "7id-score-draft", SESSION_KEY = "7id-admin";
   let admin = false;
-  try { admin = sessionStorage.getItem(SESSION_KEY) === "1"; } catch (e) {}
   let data = { points: {}, games: {} };
-  let published = { points: {}, games: {} };
+  let db = null;
+  try { if (!SUPABASE_URL.startsWith("PASTE")) db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) {}
 
   function normalize(d) {
     const out = { points: {}, games: {} };
@@ -177,26 +214,43 @@
     return out;
   }
 
-  function loadDraft() {
+  async function fetchScores() {
     try {
-      const d = localStorage.getItem(DRAFT_KEY);
-      if (d) data = normalize(JSON.parse(d));
+      if (db) {
+        const res = await db.from("scores").select("data").eq("id", 1).single();
+        if (!res.error && res.data) return normalize(res.data.data);
+      }
     } catch (e) {}
+    try {
+      const r = await fetch("scores.json", { cache: "no-store" });
+      if (r.ok) return normalize(await r.json());
+    } catch (e) {}
+    return normalize({});
   }
+
+  // Save to the database shortly after the admin stops typing
+  let saveTimer = null;
   function saveDraft() {
-    if (!admin) return;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch (e) {}
+    if (!admin || !db) return;
+    $("saveStatus").textContent = "Saving...";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const res = await db.from("scores").update({ data: data }).eq("id", 1);
+      $("saveStatus").textContent = res.error ? "Could not save: " + res.error.message : "Saved";
+    }, 600);
   }
 
   async function init() {
-    data = normalize({});
-    try {
-      const r = await fetch("scores.json", { cache: "no-store" });
-      if (r.ok) data = normalize(await r.json());
-    } catch (e) {}
-    published = clone(data);
-    if (admin) loadDraft();
+    if (db) {
+      const res = await db.auth.getSession();
+      admin = !!(res.data && res.data.session);
+    }
+    data = await fetchScores();
     render();
+    // Visitors pick up new scores every 30 seconds
+    setInterval(async () => {
+      if (!admin) { data = await fetchScores(); render(); }
+    }, 30000);
   }
 
   // Work out each match's teams and winner from the scores
@@ -298,6 +352,7 @@
     $("bracketNote").textContent = admin
       ? "Type each team's score. The team with the higher score advances automatically."
       : "The team with the higher score advances.";
+    applyView();
     renderStandings();
     renderBracket();
     if (k) {
@@ -306,51 +361,40 @@
     }
   }
 
-  // Logo fallback
-  $("logo").addEventListener("error", () => { $("logo").hidden = true; $("logoText").hidden = false; });
+  // Bracket / list view (phones default to the list)
+  let view = window.innerWidth < 700 ? "list" : "bracket";
+  try { view = localStorage.getItem("7id-view") || view; } catch (e) {}
+  function applyView() {
+    $("bracket").classList.toggle("list", view === "list");
+    $("viewBracket").setAttribute("aria-pressed", String(view === "bracket"));
+    $("viewList").setAttribute("aria-pressed", String(view === "list"));
+  }
+  function setView(v) { view = v; try { localStorage.setItem("7id-view", v); } catch (e) {} applyView(); }
+  $("viewBracket").addEventListener("click", () => setView("bracket"));
+  $("viewList").addEventListener("click", () => setView("list"));
 
   // Login / logout
   $("openLogin").addEventListener("click", () => {
     $("loginForm").hidden = !$("loginForm").hidden;
-    if (!$("loginForm").hidden) $("pin").focus();
+    if (!$("loginForm").hidden) $("email").focus();
   });
-  $("loginForm").addEventListener("submit", e => {
+  $("loginForm").addEventListener("submit", async e => {
     e.preventDefault();
-    if ($("pin").value === ADMIN_PIN) {
-      admin = true;
-      try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (err) {}
-      $("pin").value = ""; $("loginMsg").textContent = ""; $("loginForm").hidden = true;
-      loadDraft();
-      render();
-    } else {
-      $("loginMsg").textContent = "Wrong PIN. Try again.";
-    }
+    if (!db) { $("loginMsg").textContent = "Admin login is not set up yet."; return; }
+    $("loginMsg").textContent = "Logging in...";
+    const res = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pin").value });
+    if (res.error) { $("loginMsg").textContent = "Wrong email or password."; return; }
+    admin = true;
+    $("email").value = ""; $("pin").value = ""; $("loginMsg").textContent = ""; $("loginForm").hidden = true;
+    $("saveStatus").textContent = "";
+    data = await fetchScores();
+    render();
   });
-  $("logoutBtn").addEventListener("click", () => {
+  $("logoutBtn").addEventListener("click", async () => {
+    if (db) await db.auth.signOut();
     admin = false;
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {}
-    data = clone(published);
-    $("publishBox").hidden = true;
+    data = await fetchScores();
     render();
-  });
-  $("discardBtn").addEventListener("click", () => {
-    if (!confirm("Discard your unpublished changes and go back to the published scores?")) return;
-    try { localStorage.removeItem(DRAFT_KEY); } catch (err) {}
-    data = clone(published);
-    render();
-  });
-
-  // Publish: show the data to paste into scores.json
-  $("publishBtn").addEventListener("click", async () => {
-    const json = JSON.stringify(data, null, 2);
-    const ta = $("publishText");
-    ta.value = json;
-    $("publishBox").hidden = false;
-    let copied = false;
-    try { await navigator.clipboard.writeText(json); copied = true; } catch (err) {}
-    if (!copied) { ta.focus(); ta.select(); }
-    $("publishMsg").textContent = (copied ? "Scores copied. " : "Copy the text below. ") +
-      "To show them to everyone: open scores.json in your GitHub repo, click the pencil icon, select all, paste, and commit. The site updates in a minute or two.";
   });
 
   init();
