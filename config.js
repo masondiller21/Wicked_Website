@@ -1,0 +1,5 @@
+// Fill in these three values once. You never need to change this file when the website is updated.
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_YOUR_ANON_KEY";
+// The email of the admin user you made in Supabase. Its password is your PIN (6+ characters).
+const ADMIN_EMAIL = "PASTE_ADMIN_EMAIL";
