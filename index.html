@@ -107,6 +107,21 @@
   .dlabel { display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .dbody input { width: 100%; font-size: 1rem; margin-top: 0.25rem; }
   .cap { display: block; margin-top: 0.3rem; }
+  /* ---- Sports home + sport pages ---- */
+  .sports { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; }
+  .sport { display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; min-height: 110px;
+    padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--red);
+    color: var(--text); text-decoration: none; }
+  .sport:hover { border-color: var(--red); background: #262a30; }
+  .sport:focus-visible, .back:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sport-name { font-family: Oswald, sans-serif; font-size: 1.5rem; font-weight: 700; }
+  .sport-status { color: var(--muted); font-size: 0.95rem; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); }
+  #sportTitle { margin: 0.3rem 0 1rem; }
+  #fiveW { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;
+    background: var(--panel); border: 1px solid var(--line); padding: 1rem; margin-bottom: 2.5rem; }
+  #fiveW input { width: 100%; font-size: 1rem; margin-top: 0.25rem; }
+  .sec-head h3 { margin: 0; font-size: 1.9rem; font-family: Oswald, sans-serif; }
 </style>
 </head>
 <body>
@@ -134,23 +149,37 @@
 </header>
 
 <main>
-  <section aria-labelledby="rank-h">
-    <h2 id="rank-h">Standings</h2>
-    <p class="note">Each game a company wins earns 1 point for its group.</p>
-    <div class="standings" id="standings"></div>
-  </section>
+  <div id="homeView">
+    <section aria-labelledby="rank-h">
+      <h2 id="rank-h">Standings</h2>
+      <p class="note">Each game a company wins, in any sport, earns 1 point for its group.</p>
+      <div class="standings" id="standings"></div>
+    </section>
+    <section aria-labelledby="sports-h">
+      <h2 id="sports-h">Sports</h2>
+      <div class="sports" id="sportsGrid"></div>
+    </section>
+  </div>
 
-  <section aria-labelledby="bracket-h">
-    <div class="sec-head">
-      <h2 id="bracket-h">Company bracket</h2>
-      <div class="seg" role="group" aria-label="Choose bracket or list view">
-        <button type="button" id="viewBracket" aria-pressed="true">Bracket</button>
-        <button type="button" id="viewList" aria-pressed="false">List</button>
+  <div id="sportView" hidden>
+    <a class="back" href="#/">&larr; All sports</a>
+    <h2 id="sportTitle"></h2>
+    <section aria-labelledby="fw-h">
+      <h3 class="subhead" id="fw-h">The 5 Ws</h3>
+      <div id="fiveW"></div>
+    </section>
+    <section aria-labelledby="bracket-h">
+      <div class="sec-head">
+        <h3 id="bracket-h">Brackets</h3>
+        <div class="seg" role="group" aria-label="Choose bracket or list view">
+          <button type="button" id="viewBracket" aria-pressed="true">Bracket</button>
+          <button type="button" id="viewList" aria-pressed="false">List</button>
+        </div>
       </div>
-    </div>
-    <p class="note" id="bracketNote">The team with the higher score advances.</p>
-    <div id="brackets"></div>
-  </section>
+      <p class="note" id="bracketNote"></p>
+      <div id="brackets"></div>
+    </section>
+  </div>
 </main>
 
 <footer class="site-footer">
@@ -168,8 +197,13 @@
     { name: "1-10",       units: ["Company 1", "Company 2", "Company 3"] }
   ];
 
-  const SPORT = "Add the sport here";   // same sport for every game
-  const WHY = "To have fun";
+  const SPORTS = [
+    { id: "flag-football", name: "Flag Football" },
+    { id: "soccer",        name: "Soccer" },
+    { id: "mtg",           name: "Magic the Gathering" },
+    { id: "cornhole",      name: "Corn Hole" },
+    { id: "tug-of-war",    name: "Tug of War" }
+  ];
 
   // A slot is a team name, { from: "id" } (winner of that game) or { loser: "id" } (loser of that game).
   const SECTIONS = [
@@ -213,17 +247,23 @@
   }
 
   let admin = false;
-  let data = { games: {}, captains: {} };
+  let data = { sports: {}, captains: {} };
   let db = null;
   try { if (!SUPABASE_URL.startsWith("PASTE")) db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) {}
 
   function normalize(d) {
-    const out = { games: {}, captains: {} };
-    const gm = (d && d.games) || {};
-    Object.keys(gm).forEach(id => {
-      const g = gm[id] || {};
-      out.games[id] = { a: isNum(g.a) ? g.a : null, b: isNum(g.b) ? g.b : null,
-        when: String(g.when || "").slice(0, 60), where: String(g.where || "").slice(0, 60) };
+    const out = { sports: {}, captains: {} };
+    SPORTS.forEach(sp => {
+      const src = (d && d.sports && d.sports[sp.id]) || {};
+      const games = {}, gm = src.games || {};
+      Object.keys(gm).forEach(id => {
+        const g = gm[id] || {};
+        games[id] = { a: isNum(g.a) ? g.a : null, b: isNum(g.b) ? g.b : null,
+          when: String(g.when || "").slice(0, 60), where: String(g.where || "").slice(0, 60) };
+      });
+      const info = {};
+      ["who", "what", "when", "where", "why"].forEach(k => { info[k] = String((src.info || {})[k] || "").slice(0, 120); });
+      out.sports[sp.id] = { games, info };
     });
     const cp = (d && d.captains) || {};
     Object.keys(cp).forEach(t => { out.captains[t] = String(cp[t] || "").slice(0, 60); });
@@ -269,15 +309,19 @@
     }, 30000);
   }
 
-  // Work out every game's teams, winner and loser, and each group's points (1 per win)
   const ALL = SECTIONS.flatMap(sec => sec.rounds.flatMap(r => r.matches));
-  function resolve() {
+  const TEAMS = GROUPS.flatMap(g => g.units);
+  const sportOf = id => data.sports[id] || (data.sports[id] = { games: {}, info: {} });
+  const gameOf = (sp, id) => sportOf(sp).games[id] || (sportOf(sp).games[id] = { a: null, b: null, when: "", where: "" });
+
+  // One sport: every game's teams, winner and loser, and each group's points (1 per win)
+  function resolve(spId) {
+    const games = (data.sports[spId] || {}).games || {};
     const w = {}, l = {}, info = {}, pts = {};
     GROUPS.forEach(g => { pts[g.name] = 0; });
     ALL.forEach(m => {
       const slot = x => typeof x === "string" ? x : (x.from ? w[x.from] : l[x.loser]) || null;
-      const a = slot(m.a), b = slot(m.b);
-      const g = data.games[m.id] || {};
+      const a = slot(m.a), b = slot(m.b), g = games[m.id] || {};
       const both = a && b && isNum(g.a) && isNum(g.b);
       info[m.id] = { a, b, tie: both && g.a === g.b };
       if (both && g.a !== g.b) {
@@ -287,13 +331,25 @@
         if (grp) pts[grp.name]++;
       }
     });
-    return { w, l, info, pts };
+    return { w, l, info, pts, games };
   }
 
-  function renderStandings(R) {
+  // All sports added together for the home-page leaderboard
+  function totals() {
+    const sum = {}, per = {};
+    GROUPS.forEach(g => { sum[g.name] = 0; });
+    SPORTS.forEach(sp => {
+      const R = resolve(sp.id);
+      per[sp.id] = R;
+      GROUPS.forEach(g => { sum[g.name] += R.pts[g.name]; });
+    });
+    return { sum, per };
+  }
+
+  function renderStandings(sum) {
     const box = $("standings");
     box.innerHTML = "";
-    GROUPS.map(g => ({ g, pts: R.pts[g.name] }))
+    GROUPS.map(g => ({ g, pts: sum[g.name] }))
       .sort((x, y) => y.pts - x.pts)
       .forEach((item, i) => {
         const row = el("div", "rank-row");
@@ -309,11 +365,24 @@
       });
   }
 
+  function renderSports(per) {
+    const box = $("sportsGrid");
+    box.innerHTML = "";
+    SPORTS.forEach(sp => {
+      const R = per[sp.id];
+      const a = el("a", "sport");
+      a.href = "#/sport/" + sp.id;
+      a.appendChild(el("span", "sport-name", sp.name));
+      a.appendChild(el("span", "sport-status",
+        R.w.G1 ? "Champion: " + R.w.G1 : Object.keys(R.w).length + " of " + ALL.length + " games played"));
+      box.appendChild(a);
+    });
+  }
+
   const openSet = new Set();   // which game-detail panels are open
-  const gameOf = id => data.games[id] || (data.games[id] = { a: null, b: null, when: "", where: "" });
   function textBox(value, label, placeholder, onInput) {
     const inp = el("input");
-    inp.type = "text"; inp.maxLength = 60; inp.value = value || ""; inp.placeholder = placeholder;
+    inp.type = "text"; inp.maxLength = 120; inp.value = value || ""; inp.placeholder = placeholder;
     inp.setAttribute("aria-label", label);
     inp.addEventListener("input", () => onInput(inp.value));
     return inp;
@@ -326,10 +395,24 @@
   }
   const txt = t => el("div", "", t);
 
-  function details(m, mi, g) {
+  function renderFiveW(sp) {
+    const box = $("fiveW");
+    box.innerHTML = "";
+    const info = sportOf(sp.id).info;
+    const defaults = { who: "All " + TEAMS.length + " companies", what: sp.name,
+      when: "To be announced", where: "To be announced", why: "To have fun" };
+    [["Who", "who"], ["What", "what"], ["When", "when"], ["Where", "where"], ["Why", "why"]].forEach(p => {
+      box.appendChild(field(p[0], admin
+        ? textBox(info[p[1]], p[0], defaults[p[1]], v => { sportOf(sp.id).info[p[1]] = v; saveDraft(); })
+        : txt(info[p[1]] || defaults[p[1]])));
+    });
+  }
+
+  function details(sp, m, mi, g) {
+    const key = sp + m.id;
     const d = el("details", "mdet");
-    d.open = openSet.has(m.id);
-    d.addEventListener("toggle", () => { if (d.open) openSet.add(m.id); else openSet.delete(m.id); });
+    d.open = openSet.has(key);
+    d.addEventListener("toggle", () => { if (d.open) openSet.add(key); else openSet.delete(key); });
     d.appendChild(el("summary", "", "Game details"));
     const body = el("div", "dbody");
     const who = el("div");
@@ -345,20 +428,18 @@
       }
     });
     body.appendChild(field("Who", who));
-    body.appendChild(field("What", txt(SPORT)));
     body.appendChild(field("When", admin
-      ? textBox(g.when, "Game time", "Date and time", v => { gameOf(m.id).when = v; saveDraft(); })
+      ? textBox(g.when, "Game time", "Date and time", v => { gameOf(sp, m.id).when = v; saveDraft(); })
       : txt(g.when || "To be announced")));
     body.appendChild(field("Where", admin
-      ? textBox(g.where, "Game location", "Field or building", v => { gameOf(m.id).where = v; saveDraft(); })
+      ? textBox(g.where, "Game location", "Field or building", v => { gameOf(sp, m.id).where = v; saveDraft(); })
       : txt(g.where || "To be announced")));
-    body.appendChild(field("Why", txt(WHY)));
     d.appendChild(body);
     return d;
   }
 
-  function matchCard(m, R) {
-    const mi = R.info[m.id], g = data.games[m.id] || {};
+  function matchCard(sp, m, R) {
+    const mi = R.info[m.id], g = R.games[m.id] || {};
     const card = el("div", "match");
     ["a", "b"].forEach(side => {
       const team = mi[side];
@@ -371,11 +452,11 @@
         inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 3;
         inp.value = isNum(g[side]) ? g[side] : "";
         inp.disabled = !(mi.a && mi.b);
-        inp.dataset.k = m.id + side;
+        inp.dataset.k = sp + m.id + side;
         inp.setAttribute("aria-label", (team || "Team") + " score");
         inp.addEventListener("input", () => {
           const clean = inp.value.replace(/\D/g, "");
-          gameOf(m.id)[side] = clean === "" ? null : Number(clean);
+          gameOf(sp, m.id)[side] = clean === "" ? null : Number(clean);
           saveDraft(); render();
         });
         row.appendChild(inp);
@@ -386,11 +467,11 @@
     });
     if (admin && mi.tie) card.appendChild(el("p", "tie", "Scores are tied. Change one so a team can advance."));
     if (g.when) card.appendChild(el("p", "when", "Time: " + g.when));
-    card.appendChild(details(m, mi, g));
+    card.appendChild(details(sp, m, mi, g));
     return card;
   }
 
-  function renderBracket(R) {
+  function renderBracket(sp, R) {
     const box = $("brackets");
     box.innerHTML = "";
     SECTIONS.forEach(sec => {
@@ -400,7 +481,7 @@
       sec.rounds.forEach(r => {
         const col = el("div", "round");
         col.appendChild(el("h4", "", r.title));
-        r.matches.forEach(m => col.appendChild(matchCard(m, R)));
+        r.matches.forEach(m => col.appendChild(matchCard(sp, m, R)));
         br.appendChild(col);
       });
       if (sec.title === "Grand Final") {
@@ -414,6 +495,11 @@
     });
   }
 
+  function currentSport() {
+    const m = location.hash.match(/^#\/sport\/([\w-]+)/);
+    return m ? (SPORTS.find(x => x.id === m[1]) || null) : null;
+  }
+
   function render() {
     const ae = document.activeElement;
     const k = ae && ae.dataset && ae.dataset.k;
@@ -423,9 +509,18 @@
       ? "Type each team's score. The team with the higher score advances automatically."
       : "The team with the higher score advances.";
     applyView();
-    const R = resolve();
-    renderStandings(R);
-    renderBracket(R);
+    const sp = currentSport();
+    $("homeView").hidden = !!sp;
+    $("sportView").hidden = !sp;
+    const T = totals();
+    if (sp) {
+      $("sportTitle").textContent = sp.name;
+      renderFiveW(sp);
+      renderBracket(sp.id, T.per[sp.id]);
+    } else {
+      renderStandings(T.sum);
+      renderSports(T.per);
+    }
     if (k) {
       const n = document.querySelector('[data-k="' + k + '"]');
       if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
@@ -442,6 +537,7 @@
   function setView(v) { view = v; try { localStorage.setItem("7id-view", v); } catch (e) {} render(); }
   $("viewBracket").addEventListener("click", () => setView("bracket"));
   $("viewList").addEventListener("click", () => setView("list"));
+  window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
   // Login / logout
   $("openLogin").addEventListener("click", () => {
